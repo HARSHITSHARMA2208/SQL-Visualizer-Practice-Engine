@@ -1,0 +1,57 @@
+# Dependencies
+node_modules/
+frontend/node_modules/
+
+# Build output
+frontend/dist/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+venv/
+.venv/
+env/
+
+# SQLite session files
+sessions/
+backend/sessions/
+*.db
+
+# Environment variables — NEVER commit API keys
+.env
+.env.local
+.env.*.local
+
+# Logs
+*.log
+backend_log.txt
+backend_err.txt
+frontend_log.txt
+uvicorn*.log
+vite*.log
+backend.log
+frontend.log
+
+# Temp / dev tools (root-level only — playwright screenshot helpers)
+/take_shots.cjs
+/package.json
+/package-lock.json
+
+# Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Claude Code internal
+.claude/

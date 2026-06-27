@@ -1,0 +1,11 @@
+customer_id,customer_name,email,city,age
+1,Alice Johnson,alice@email.com,New York,28
+2,Bob Smith,bob@email.com,Los Angeles,34
+3,Carol White,carol@email.com,Chicago,22
+4,David Brown,david@email.com,Houston,45
+5,Eva Martinez,eva@email.com,Phoenix,31
+6,Frank Lee,frank@email.com,Philadelphia,27
+7,Grace Kim,grace@email.com,San Antonio,39
+8,Henry Davis,henry@email.com,San Diego,52
+9,Iris Wilson,iris@email.com,Dallas,29
+10,Jack Taylor,jack@email.com,San Jose,41

@@ -1029,14 +1029,14 @@ _CHAT_SYSTEM = (
     "Do not answer questions unrelated to SQL or databases."
 )
 
-_GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent"
+_GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash-latest:generateContent"
 
 
 @app.post("/api/chat")
 async def chat(message: str = Form(...), history: str = Form('[]')):
     api_key = os.environ.get("GEMINI_API_KEY", "")
     if not api_key:
-        raise HTTPException(status_code=503, detail="GEMINI_API_KEY not configured")
+        return {"reply": "⚠️ GEMINI_API_KEY is not set in Vercel environment variables.", "error": True}
 
     try:
         history_list = json.loads(history)
@@ -1058,16 +1058,25 @@ async def chat(message: str = Form(...), history: str = Form('[]')):
         "generationConfig": {"maxOutputTokens": 800, "temperature": 0.7},
     }
 
-    async with httpx.AsyncClient(timeout=20) as client:
-        resp = await client.post(f"{_GEMINI_URL}?key={api_key}", json=payload)
+    try:
+        async with httpx.AsyncClient(timeout=25) as client:
+            resp = await client.post(f"{_GEMINI_URL}?key={api_key}", json=payload)
+    except Exception as e:
+        return {"reply": f"⚠️ Network error reaching Gemini: {str(e)}", "error": True}
 
     if resp.status_code != 200:
-        raise HTTPException(status_code=502, detail=f"Gemini error {resp.status_code}")
+        err_body = resp.text[:300]
+        return {"reply": f"⚠️ Gemini API error {resp.status_code}: {err_body}", "error": True}
 
     data = resp.json()
     try:
         reply = data["candidates"][0]["content"]["parts"][0]["text"]
     except (KeyError, IndexError):
-        reply = "Sorry, I could not generate a response."
+        finish = ""
+        try:
+            finish = data["candidates"][0].get("finishReason", "")
+        except Exception:
+            pass
+        reply = f"⚠️ Empty response from Gemini (finishReason: {finish or 'unknown'}). Raw: {str(data)[:200]}"
 
     return {"reply": reply}

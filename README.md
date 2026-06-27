@@ -117,7 +117,7 @@ SQL-Visualizer/
 │   │   └── styles.css      # Full dark-theme CSS
 │   ├── vite.config.js
 │   └── package.json
-├── backend/                # Local FastAPI server (dev only)
+├── _local_server/          # Local FastAPI server (dev only — not deployed)
 │   └── app/
 │       └── main.py
 ├── api/
@@ -162,7 +162,7 @@ Get a free key at [Google AI Studio](https://aistudio.google.com/app/apikey).
 
 ### 4. Start the backend
 ```bash
-cd backend
+cd _local_server
 uvicorn app.main:app --reload --port 8000
 ```
 

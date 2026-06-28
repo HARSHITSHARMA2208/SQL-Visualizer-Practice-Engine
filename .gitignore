@@ -38,10 +38,8 @@ vite*.log
 backend.log
 frontend.log
 
-# Temp / dev tools (root-level only — playwright screenshot helpers)
+# Temp / dev tools
 /take_shots.cjs
-/package.json
-/package-lock.json
 
 # Editor
 .vscode/

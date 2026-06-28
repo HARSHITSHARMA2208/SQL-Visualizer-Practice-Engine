@@ -84,6 +84,197 @@ body {
   background: rgba(217,164,65,0.12);
 }
 
+/* ── Nav auth section ─────────────────────────────────────── */
+
+.top-nav__auth {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.top-nav__user-email {
+  font-size: 11px;
+  color: var(--muted);
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.top-nav__auth-btn {
+  padding: 5px 14px;
+  border-radius: 6px;
+  border: 1px solid rgba(201,150,58,0.5);
+  background: rgba(201,150,58,0.1);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+  white-space: nowrap;
+}
+.top-nav__auth-btn:hover {
+  background: rgba(201,150,58,0.2);
+  border-color: var(--accent);
+}
+.top-nav__auth-btn--out {
+  border-color: rgba(100,120,140,0.4);
+  background: transparent;
+  color: var(--muted);
+}
+.top-nav__auth-btn--out:hover {
+  background: rgba(255,255,255,0.05);
+  border-color: #4a5568;
+  color: #c0c8d4;
+}
+
+/* ── Auth modal overlay + card ────────────────────────────── */
+
+.auth-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.6);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.auth-modal {
+  background: #141618;
+  border: 1px solid #2c3545;
+  border-radius: 12px;
+  width: 360px;
+  padding: 28px;
+  box-shadow: 0 24px 64px rgba(0,0,0,0.6);
+}
+
+.auth-modal__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+
+.auth-modal__title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--accent);
+  font-family: 'JetBrains Mono', monospace;
+  letter-spacing: 0.04em;
+}
+
+.auth-modal__close {
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 16px;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+.auth-modal__close:hover { color: #c0c8d4; background: rgba(255,255,255,0.06); }
+
+.auth-tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 20px;
+  background: #0f1113;
+  padding: 4px;
+  border-radius: 8px;
+  border: 1px solid #252e3a;
+}
+
+.auth-tab {
+  flex: 1;
+  padding: 7px 0;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.auth-tab.active {
+  background: rgba(201,150,58,0.14);
+  color: var(--accent);
+  font-weight: 600;
+}
+.auth-tab:not(.active):hover { color: #c0c8d4; background: rgba(255,255,255,0.04); }
+
+.auth-form { display: flex; flex-direction: column; gap: 14px; }
+
+.auth-field { display: flex; flex-direction: column; gap: 6px; }
+
+.auth-label { font-size: 12px; color: var(--muted); font-weight: 500; }
+
+.auth-input {
+  background: #0f1113;
+  border: 1px solid #2c3545;
+  border-radius: 7px;
+  color: #d8d0c4;
+  font-size: 13px;
+  padding: 9px 12px;
+  outline: none;
+  transition: border-color 0.15s;
+}
+.auth-input:focus { border-color: var(--accent); }
+.auth-input::placeholder { color: #3a4452; }
+
+.auth-error {
+  background: rgba(224,96,80,0.1);
+  border: 1px solid rgba(224,96,80,0.25);
+  border-radius: 6px;
+  color: #e06050;
+  font-size: 12px;
+  padding: 8px 12px;
+}
+
+.auth-success {
+  background: rgba(52,201,138,0.1);
+  border: 1px solid rgba(52,201,138,0.25);
+  border-radius: 6px;
+  color: #34c98a;
+  font-size: 12px;
+  padding: 8px 12px;
+}
+
+.auth-submit {
+  padding: 10px;
+  background: var(--accent);
+  border: none;
+  border-radius: 7px;
+  color: #0b0c0d;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  margin-top: 2px;
+  transition: opacity 0.15s;
+}
+.auth-submit:hover:not(:disabled) { opacity: 0.88; }
+.auth-submit:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.auth-note {
+  margin: 14px 0 0;
+  text-align: center;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.auth-link {
+  background: transparent;
+  border: none;
+  color: var(--accent);
+  font-size: 12px;
+  cursor: pointer;
+  padding: 0;
+  text-decoration: underline;
+}
+
 /* ── Layout ───────────────────────────────────────────────── */
 
 .app-root {

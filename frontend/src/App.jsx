@@ -4,6 +4,9 @@ import './styles.css'
 import PracticePage from './Practice.jsx'
 import SqlEditor from './SqlEditor.jsx'
 import ChatBot from './ChatBot.jsx'
+import { AuthProvider, useAuth } from './AuthContext.jsx'
+import AuthModal from './AuthModal.jsx'
+import { supabase } from './supabase.js'
 
 const API = ''
 
@@ -176,6 +179,16 @@ ORDER BY cs.avg_days_between`,
 // ── Root ──────────────────────────────────────────────────────────────
 
 export default function App() {
+  return (
+    <AuthProvider>
+      <AppInner />
+    </AuthProvider>
+  )
+}
+
+function AppInner() {
+  const { user } = useAuth()
+  const [showAuth, setShowAuth] = useState(false)
   const [appMode, setAppMode] = useState('visualizer')   // 'visualizer' | 'practice'
   const [leftWidth, setLeftWidth] = useState(340)
   const [rightWidth, setRightWidth] = useState(260)
@@ -408,7 +421,25 @@ export default function App() {
             SQL Lab
           </button>
         </div>
+        <div className="top-nav__auth">
+          {user ? (
+            <>
+              <span className="top-nav__user-email">{user.email}</span>
+              <button
+                className="top-nav__auth-btn top-nav__auth-btn--out"
+                onClick={() => supabase?.auth.signOut()}
+              >Sign Out</button>
+            </>
+          ) : (
+            <button
+              className="top-nav__auth-btn"
+              onClick={() => setShowAuth(true)}
+            >Sign In</button>
+          )}
+        </div>
       </nav>
+
+      {showAuth && <AuthModal onClose={() => setShowAuth(false)} />}
 
       {appMode === 'practice' && <PracticePage />}
 

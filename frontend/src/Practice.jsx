@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { PipelineView, ERDView, TableInfoCard } from './App.jsx'
 import SqlEditor from './SqlEditor.jsx'
+import { useAuth } from './AuthContext.jsx'
+import { supabase } from './supabase.js'
 
 const API = ''
 
@@ -82,6 +84,7 @@ function ChapterSidebar({ activeChapterId, onSelect }) {
 // ── Main component ─────────────────────────────────────────────────────
 
 export default function PracticePage() {
+  const { user } = useAuth()
   const [chapters, setChapters] = useState([])
   const [loading, setLoading] = useState(true)
   const [activeChapterId, setActiveChapterId] = useState(1)
@@ -97,6 +100,25 @@ export default function PracticePage() {
       .catch(() => setLoading(false))
   }, [])
 
+  // Load Supabase progress when user logs in, revert to localStorage when logged out
+  useEffect(() => {
+    if (!user || !supabase) {
+      setProgress(getProgress())
+      return
+    }
+    supabase
+      .from('user_progress')
+      .select('exercise_id')
+      .eq('user_id', user.id)
+      .then(({ data }) => {
+        if (data) {
+          const p = {}
+          data.forEach(row => { p[row.exercise_id] = true })
+          setProgress(p)
+        }
+      })
+  }, [user])
+
   const chapter = chapters[0]
 
   function openLevel(levelIdx, exIdx = 0) {
@@ -105,9 +127,16 @@ export default function PracticePage() {
     setView('exercise')
   }
 
-  function completedExercise(id) {
+  async function completedExercise(id) {
     markDone(id)
-    setProgress(getProgress())
+    setProgress(p => ({ ...p, [id]: true }))
+
+    if (user && supabase) {
+      await supabase.from('user_progress').upsert(
+        { user_id: user.id, exercise_id: id },
+        { onConflict: 'user_id,exercise_id' }
+      )
+    }
   }
 
   function handleChapterSelect(id) {

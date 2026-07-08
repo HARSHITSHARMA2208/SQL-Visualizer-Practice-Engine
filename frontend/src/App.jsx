@@ -282,12 +282,12 @@ function AppInner() {
   function handleSqlChange(val) {
     setSql(val)
     clearTimeout(parseTimeout.current)
-    parseTimeout.current = setTimeout(() => triggerParse(val), 400)
+    parseTimeout.current = setTimeout(() => triggerParse(val, { silent: true }), 400)
   }
 
   // ── Parse ──────────────────────────────────────────────────────────
 
-  async function triggerParse(sqlText) {
+  async function triggerParse(sqlText, { silent = false } = {}) {
     if (!sqlText.trim()) {
       setStages([])
       setAggs([])
@@ -313,7 +313,20 @@ function AppInner() {
       ])
       const parseData = await parseRes.json()
       const complexData = await complexRes.json()
-      if (parseData.error) { setError(parseData.error); return }
+      if (parseData.error) {
+        // While the user is still typing, an incomplete/invalid statement is
+        // expected — don't flash a scary error banner for every keystroke.
+        // Explicit Parse-button clicks (silent: false) still surface it.
+        if (!silent) setError(parseData.error)
+        setStages([])
+        setAggs([])
+        setCtes([])
+        setWindows([])
+        setPerformance([])
+        setParseGraph(null)
+        setComplexity(null)
+        return
+      }
       setStages(parseData.stages || [])
       setAggs(parseData.aggs || [])
       setCtes(parseData.ctes || [])
@@ -323,7 +336,7 @@ function AppInner() {
       setInferredCols(parseData.inferred_columns || {})
       setComplexity(complexData)
     } catch (err) {
-      setError(err.message)
+      if (!silent) setError(err.message)
     } finally {
       setParsing(false)
     }

@@ -7,6 +7,43 @@ import ChatBot from './ChatBot.jsx'
 import { AuthProvider, useAuth } from './AuthContext.jsx'
 import AuthModal from './AuthModal.jsx'
 import { supabase } from './supabase.js'
+import { ThemeProvider, useTheme } from './ThemeContext.jsx'
+
+// Neutral palette for the D3-rendered join graph — brand/status accent colors
+// (gold, teal, green, violet) stay the same across themes; only surfaces/muted
+// text swap between dark and light variants.
+const ERD_PALETTE = {
+  dark: {
+    dot: '#1e2226',
+    cardFill: '#141618', cteCardFill: '#091412', sqCardFill: '#12100a', resultCardFill: '#0a1210',
+    tableNameText: '#e8dcc8', cteNameText: '#6ee8d8', aliasText: '#484e5c',
+    borderDefault: '#3c4050',
+    connectorDefault: '#252a32',
+    extraBadgeFill: '#1e2226', extraBadgeStroke: '#353a44', extraBadgeText: '#555a68',
+    joinCardFill: '#0b0e15', joinCardStroke: '#28304a', joinAccentBar: '#1e2d4a',
+    joinHeaderText: '#c8bca8', joinOnText: '#3c4560', joinDivider: '#1e2530',
+    joinSectionLabel: '#2e3f60', joinColText: '#7888a8', joinMoreText: '#334060',
+    neutralDot: '#2e3650',
+    ctePillFill: '#091412', sqPillFill: '#100e06', selectPillFill: '#080f0b',
+    cteAccentFill: '#1a3a38', sqAccentFill: '#2a2210', selectAccentFill: '#0e2a1e',
+    sqPreviewText: '#7a6a3a',
+  },
+  light: {
+    dot: '#d7dadf',
+    cardFill: '#f2f3f4', cteCardFill: '#e8f5f2', sqCardFill: '#f7f0e2', resultCardFill: '#e6f5ee',
+    tableNameText: '#2c261c', cteNameText: '#0f8a7a', aliasText: '#8790a0',
+    borderDefault: '#c9cddb',
+    connectorDefault: '#c7cdd6',
+    extraBadgeFill: '#e2e5ea', extraBadgeStroke: '#c7cdd6', extraBadgeText: '#7c8494',
+    joinCardFill: '#eef1f5', joinCardStroke: '#c9d2e0', joinAccentBar: '#c3ccdd',
+    joinHeaderText: '#42403a', joinOnText: '#8890a5', joinDivider: '#d7dbe3',
+    joinSectionLabel: '#9099b0', joinColText: '#5c6478', joinMoreText: '#a3aabe',
+    neutralDot: '#c3cad9',
+    ctePillFill: '#e8f5f2', sqPillFill: '#f7f0e2', selectPillFill: '#e6f5ee',
+    cteAccentFill: '#bfe6de', sqAccentFill: '#f0dfb8', selectAccentFill: '#bfe6cf',
+    sqPreviewText: '#7a6435',
+  },
+}
 
 const API = ''
 
@@ -180,14 +217,17 @@ ORDER BY cs.avg_days_between`,
 
 export default function App() {
   return (
-    <AuthProvider>
-      <AppInner />
-    </AuthProvider>
+    <ThemeProvider>
+      <AuthProvider>
+        <AppInner />
+      </AuthProvider>
+    </ThemeProvider>
   )
 }
 
 function AppInner() {
   const { user } = useAuth()
+  const { theme, toggleTheme } = useTheme()
   const [showAuth, setShowAuth] = useState(false)
   const [appMode, setAppMode] = useState('visualizer')   // 'visualizer' | 'practice'
   const [leftWidth, setLeftWidth] = useState(340)
@@ -422,6 +462,11 @@ function AppInner() {
           </button>
         </div>
         <div className="top-nav__auth">
+          <button
+            className="top-nav__auth-btn top-nav__auth-btn--out"
+            onClick={toggleTheme}
+            title={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+          >{theme === 'dark' ? 'Light mode' : 'Dark mode'}</button>
           {user ? (
             <>
               <span className="top-nav__user-email">{user.email}</span>
@@ -462,6 +507,7 @@ function AppInner() {
           placeholder="Write your SQL query…"
           className="sql-editor"
           fontSize={editorFontSize}
+          theme={theme}
         />
 
         {/* Action row lives directly under the editor */}
@@ -936,6 +982,7 @@ export function ERDView({ parseGraph, aggs, windows, uploadedTables, inferredCol
   const fitTransform = useRef(null)
   const [zoomPct, setZoomPct] = useState(100)
   const callbackRef = useRef(onTableSelect)
+  const { theme } = useTheme()
   useEffect(() => { callbackRef.current = onTableSelect })
 
   useEffect(() => {
@@ -949,11 +996,12 @@ export function ERDView({ parseGraph, aggs, windows, uploadedTables, inferredCol
       inferredCols || {},
       (t) => callbackRef.current?.(t),
       (k) => setZoomPct(Math.round(k * 100)),
-      (t) => { fitTransform.current = t }
+      (t) => { fitTransform.current = t },
+      theme
     )
     zoomBehavior.current = result.zoom
     svgSel.current = result.svg
-  }, [parseGraph, uploadedTables, inferredCols, windows])
+  }, [parseGraph, uploadedTables, inferredCols, windows, theme])
 
   function doZoom(factor) {
     if (!svgSel.current || !zoomBehavior.current) return
@@ -1058,7 +1106,8 @@ function buildTableWindowsMap(windows, graphNodes) {
   return map
 }
 
-function drawJoinGraph(svgEl, parseGraph, aggs, windows, uploadedTables, inferredCols, onTableSelect, onZoom, onFit) {
+function drawJoinGraph(svgEl, parseGraph, aggs, windows, uploadedTables, inferredCols, onTableSelect, onZoom, onFit, theme = 'dark') {
+  const pal = ERD_PALETTE[theme] || ERD_PALETTE.dark
   const W = svgEl.clientWidth || 680
   const H = svgEl.clientHeight || 420
 
@@ -1075,7 +1124,7 @@ function drawJoinGraph(svgEl, parseGraph, aggs, windows, uploadedTables, inferre
   const pat = defs.append('pattern')
     .attr('id', 'jg-dots').attr('width', 24).attr('height', 24)
     .attr('patternUnits', 'userSpaceOnUse')
-  pat.append('circle').attr('cx', 1).attr('cy', 1).attr('r', 0.8).attr('fill', '#1e2226')
+  pat.append('circle').attr('cx', 1).attr('cy', 1).attr('r', 0.8).attr('fill', pal.dot)
   svg.append('rect').attr('width', '100%').attr('height', '100%').attr('fill', 'url(#jg-dots)')
 
   const g = svg.append('g')
@@ -1136,7 +1185,7 @@ function drawJoinGraph(svgEl, parseGraph, aggs, windows, uploadedTables, inferre
       if (jt === 'CTE') return 'rgba(32,184,160,0.4)'
       if (jt === 'SUBQUERY') return 'rgba(217,164,65,0.5)'
       if (jt === 'SELECT') return 'rgba(52,201,138,0.4)'
-      return '#252a32'
+      return pal.connectorDefault
     })
     .attr('stroke-width', 1.5)
     .attr('stroke-dasharray', d => {
@@ -1171,7 +1220,7 @@ function drawJoinGraph(svgEl, parseGraph, aggs, windows, uploadedTables, inferre
         sel.append('rect').attr('class', 'jg-card')
           .attr('x', -TW / 2).attr('y', -TH / 2)
           .attr('width', TW).attr('height', TH).attr('rx', 7)
-          .attr('fill', '#12100a')
+          .attr('fill', pal.sqCardFill)
           .attr('stroke', SQ).attr('stroke-width', 1.5)
           .attr('stroke-dasharray', '4 3')
 
@@ -1198,7 +1247,7 @@ function drawJoinGraph(svgEl, parseGraph, aggs, windows, uploadedTables, inferre
         const lines = sql.match(/.{1,26}/g) || ['']
         lines.slice(0, 2).forEach((line, li) => {
           sel.append('text').attr('x', 0).attr('y', -4 + li * 13)
-            .attr('text-anchor', 'middle').attr('fill', '#7a6a3a')
+            .attr('text-anchor', 'middle').attr('fill', pal.sqPreviewText)
             .attr('font-size', 9).attr('font-family', 'monospace')
             .text(li === 1 && sql.length > 52 ? line.slice(0, 23) + '…' : line)
         })
@@ -1211,7 +1260,7 @@ function drawJoinGraph(svgEl, parseGraph, aggs, windows, uploadedTables, inferre
         sel.append('rect').attr('class', 'jg-card')
           .attr('x', -TW / 2).attr('y', -TH / 2)
           .attr('width', TW).attr('height', TH).attr('rx', 7)
-          .attr('fill', '#0a1210')
+          .attr('fill', pal.resultCardFill)
           .attr('stroke', RC).attr('stroke-width', 1.5)
 
         // RESULT badge
@@ -1246,9 +1295,9 @@ function drawJoinGraph(svgEl, parseGraph, aggs, windows, uploadedTables, inferre
 
       // ── Regular table / CTE node ─────────────────────────────────────
       const isCTE = nd.isCTE
-      const borderColor = isCTE ? '#20b8a0' : (nd.isRoot ? '#c9963a' : '#3c4050')
+      const borderColor = isCTE ? '#20b8a0' : (nd.isRoot ? '#c9963a' : pal.borderDefault)
       const hoverColor = isCTE ? '#34d4bb' : '#a78bfa'
-      const cardFill = isCTE ? '#091412' : '#141618'
+      const cardFill = isCTE ? pal.cteCardFill : pal.cardFill
 
       // Hover + click
       sel.style('cursor', 'pointer')
@@ -1314,7 +1363,7 @@ function drawJoinGraph(svgEl, parseGraph, aggs, windows, uploadedTables, inferre
 
       // Table name
       sel.append('text').attr('x', 0).attr('y', -24)
-        .attr('text-anchor', 'middle').attr('fill', isCTE ? '#6ee8d8' : '#e8dcc8')
+        .attr('text-anchor', 'middle').attr('fill', isCTE ? pal.cteNameText : pal.tableNameText)
         .attr('font-size', 14).attr('font-weight', '700').attr('font-family', 'monospace')
         .text(nd.label)
 
@@ -1327,7 +1376,7 @@ function drawJoinGraph(svgEl, parseGraph, aggs, windows, uploadedTables, inferre
           .text(viaText)
       } else if (nd.alias && nd.alias !== nd.label) {
         sel.append('text').attr('x', 0).attr('y', -9)
-          .attr('text-anchor', 'middle').attr('fill', '#484e5c')
+          .attr('text-anchor', 'middle').attr('fill', pal.aliasText)
           .attr('font-size', 10).attr('font-family', 'monospace')
           .text(`alias: ${nd.alias}`)
       }
@@ -1362,10 +1411,10 @@ function drawJoinGraph(svgEl, parseGraph, aggs, windows, uploadedTables, inferre
           sel.append('rect')
             .attr('x', bx).attr('y', byStart)
             .attr('width', BW2).attr('height', BH2).attr('rx', 3)
-            .attr('fill', '#1e2226').attr('stroke', '#353a44').attr('stroke-width', 0.8)
+            .attr('fill', pal.extraBadgeFill).attr('stroke', pal.extraBadgeStroke).attr('stroke-width', 0.8)
           sel.append('text')
             .attr('x', bx + BW2 / 2).attr('y', byStart + 10)
-            .attr('text-anchor', 'middle').attr('fill', '#555a68')
+            .attr('text-anchor', 'middle').attr('fill', pal.extraBadgeText)
             .attr('font-size', 8).attr('font-weight', '700').attr('font-family', 'monospace')
             .text(`+${extra}`)
         }
@@ -1400,9 +1449,9 @@ function drawJoinGraph(svgEl, parseGraph, aggs, windows, uploadedTables, inferre
       if (!isJoin) {
         // ── CTE / SUBQUERY / SELECT connector — compact pill ────────────
         const CW = 200, CH = 50
-        const boxFill   = isCTEBox ? '#091412' : isSQBox ? '#100e06' : '#080f0b'
+        const boxFill   = isCTEBox ? pal.ctePillFill : isSQBox ? pal.sqPillFill : pal.selectPillFill
         const boxStroke = isCTEBox ? 'rgba(32,184,160,0.35)' : isSQBox ? 'rgba(217,164,65,0.45)' : 'rgba(52,201,138,0.4)'
-        const accentFill = isCTEBox ? '#1a3a38' : isSQBox ? '#2a2210' : '#0e2a1e'
+        const accentFill = isCTEBox ? pal.cteAccentFill : isSQBox ? pal.sqAccentFill : pal.selectAccentFill
         const labelText  = isCTEBox ? '→ CTE output' : isSQBox ? '→ SUBQUERY' : '→ SELECT'
         sel.append('rect')
           .attr('x', -CW/2).attr('y', -CH/2).attr('width', CW).attr('height', CH).attr('rx', 5)
@@ -1426,13 +1475,13 @@ function drawJoinGraph(svgEl, parseGraph, aggs, windows, uploadedTables, inferre
         sel.append('rect')
           .attr('x', -JOIN_W/2).attr('y', -halfH)
           .attr('width', JOIN_W).attr('height', actualH).attr('rx', 6)
-          .attr('fill', '#0b0e15').attr('stroke', '#28304a').attr('stroke-width', 1)
+          .attr('fill', pal.joinCardFill).attr('stroke', pal.joinCardStroke).attr('stroke-width', 1)
 
         // Top accent bar
         sel.append('rect')
           .attr('x', -JOIN_W/2).attr('y', -halfH)
           .attr('width', JOIN_W).attr('height', 2).attr('rx', 6)
-          .attr('fill', '#1e2d4a')
+          .attr('fill', pal.joinAccentBar)
 
         // "leftTable ── JOIN TYPE ── rightTable" header
         const lTrunc = (meta?.leftLabel  || '').slice(0, 11)
@@ -1440,7 +1489,7 @@ function drawJoinGraph(svgEl, parseGraph, aggs, windows, uploadedTables, inferre
         const headerY = -halfH + 16
 
         sel.append('text').attr('x', -JOIN_W/2 + 10).attr('y', headerY)
-          .attr('fill', '#c8bca8').attr('font-size', 9).attr('font-weight', '700').attr('font-family', 'monospace')
+          .attr('fill', pal.joinHeaderText).attr('font-size', 9).attr('font-weight', '700').attr('font-family', 'monospace')
           .text(lTrunc)
 
         sel.append('text').attr('x', 0).attr('y', headerY)
@@ -1449,7 +1498,7 @@ function drawJoinGraph(svgEl, parseGraph, aggs, windows, uploadedTables, inferre
           .text(nd.joinType || 'JOIN')
 
         sel.append('text').attr('x', JOIN_W/2 - 10).attr('y', headerY)
-          .attr('text-anchor', 'end').attr('fill', '#c8bca8')
+          .attr('text-anchor', 'end').attr('fill', pal.joinHeaderText)
           .attr('font-size', 9).attr('font-weight', '700').attr('font-family', 'monospace')
           .text(rTrunc)
 
@@ -1457,7 +1506,7 @@ function drawJoinGraph(svgEl, parseGraph, aggs, windows, uploadedTables, inferre
         if (nd.on) {
           const onText = nd.on.length > 44 ? nd.on.slice(0, 43) + '…' : nd.on
           sel.append('text').attr('x', 0).attr('y', -halfH + 30)
-            .attr('text-anchor', 'middle').attr('fill', '#3c4560')
+            .attr('text-anchor', 'middle').attr('fill', pal.joinOnText)
             .attr('font-size', 8).attr('font-family', 'monospace')
             .text(`ON  ${onText}`)
         }
@@ -1469,24 +1518,24 @@ function drawJoinGraph(svgEl, parseGraph, aggs, windows, uploadedTables, inferre
           sel.append('line')
             .attr('x1', -JOIN_W/2 + 4).attr('x2', JOIN_W/2 - 4)
             .attr('y1', divY).attr('y2', divY)
-            .attr('stroke', '#1e2530').attr('stroke-width', 1)
+            .attr('stroke', pal.joinDivider).attr('stroke-width', 1)
 
           // Vertical centre divider
           sel.append('line')
             .attr('x1', 0).attr('x2', 0)
             .attr('y1', divY).attr('y2', halfH - 4)
-            .attr('stroke', '#1e2530').attr('stroke-width', 1)
+            .attr('stroke', pal.joinDivider).attr('stroke-width', 1)
 
           const colHeaderY = divY + 11
           const colY0      = divY + 22
 
           // Section labels
           sel.append('text').attr('x', -JOIN_W/4).attr('y', colHeaderY)
-            .attr('text-anchor', 'middle').attr('fill', '#2e3f60')
+            .attr('text-anchor', 'middle').attr('fill', pal.joinSectionLabel)
             .attr('font-size', 8).attr('font-weight', '600').attr('font-family', 'monospace')
             .text((meta.leftLabel || '').toUpperCase().slice(0, 14))
           sel.append('text').attr('x', JOIN_W/4).attr('y', colHeaderY)
-            .attr('text-anchor', 'middle').attr('fill', '#2e3f60')
+            .attr('text-anchor', 'middle').attr('fill', pal.joinSectionLabel)
             .attr('font-size', 8).attr('font-weight', '600').attr('font-family', 'monospace')
             .text((meta.rightLabel || '').toUpperCase().slice(0, 14))
 
@@ -1494,16 +1543,16 @@ function drawJoinGraph(svgEl, parseGraph, aggs, windows, uploadedTables, inferre
           meta.leftCols.slice(0, MAX_JOIN_COLS).forEach((col, i) => {
             const y = colY0 + i * COL_ROW_H
             const kind = colKindInline(col, meta.leftLabel)
-            const dot  = kind === 'pk' ? '#d9a441' : kind === 'fk' ? '#4d82c8' : '#2e3650'
+            const dot  = kind === 'pk' ? '#d9a441' : kind === 'fk' ? '#4d82c8' : pal.neutralDot
             sel.append('text').attr('x', -JOIN_W/2 + 8).attr('y', y)
               .attr('fill', dot).attr('font-size', 7).attr('font-family', 'monospace').text('●')
             sel.append('text').attr('x', -JOIN_W/2 + 18).attr('y', y)
-              .attr('fill', '#7888a8').attr('font-size', 8).attr('font-family', 'monospace')
+              .attr('fill', pal.joinColText).attr('font-size', 8).attr('font-family', 'monospace')
               .text(col.length > 14 ? col.slice(0, 13) + '…' : col)
           })
           if (meta.leftCols.length > MAX_JOIN_COLS) {
             sel.append('text').attr('x', -JOIN_W/2 + 8).attr('y', colY0 + MAX_JOIN_COLS * COL_ROW_H)
-              .attr('fill', '#334060').attr('font-size', 8).attr('font-family', 'monospace')
+              .attr('fill', pal.joinMoreText).attr('font-size', 8).attr('font-family', 'monospace')
               .text(`+${meta.leftCols.length - MAX_JOIN_COLS} more`)
           }
 
@@ -1511,16 +1560,16 @@ function drawJoinGraph(svgEl, parseGraph, aggs, windows, uploadedTables, inferre
           meta.rightCols.slice(0, MAX_JOIN_COLS).forEach((col, i) => {
             const y = colY0 + i * COL_ROW_H
             const kind = colKindInline(col, meta.rightLabel)
-            const dot  = kind === 'pk' ? '#d9a441' : kind === 'fk' ? '#4d82c8' : '#2e3650'
+            const dot  = kind === 'pk' ? '#d9a441' : kind === 'fk' ? '#4d82c8' : pal.neutralDot
             sel.append('text').attr('x', 4).attr('y', y)
               .attr('fill', dot).attr('font-size', 7).attr('font-family', 'monospace').text('●')
             sel.append('text').attr('x', 14).attr('y', y)
-              .attr('fill', '#7888a8').attr('font-size', 8).attr('font-family', 'monospace')
+              .attr('fill', pal.joinColText).attr('font-size', 8).attr('font-family', 'monospace')
               .text(col.length > 14 ? col.slice(0, 13) + '…' : col)
           })
           if (meta.rightCols.length > MAX_JOIN_COLS) {
             sel.append('text').attr('x', 4).attr('y', colY0 + MAX_JOIN_COLS * COL_ROW_H)
-              .attr('fill', '#334060').attr('font-size', 8).attr('font-family', 'monospace')
+              .attr('fill', pal.joinMoreText).attr('font-size', 8).attr('font-family', 'monospace')
               .text(`+${meta.rightCols.length - MAX_JOIN_COLS} more`)
           }
         }

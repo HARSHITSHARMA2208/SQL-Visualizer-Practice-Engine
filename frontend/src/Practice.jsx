@@ -3,18 +3,18 @@ import { PipelineView, ERDView, TableInfoCard } from './App.jsx'
 import SqlEditor from './SqlEditor.jsx'
 import { useAuth } from './AuthContext.jsx'
 import { supabase } from './supabase.js'
+import { useTheme } from './ThemeContext.jsx'
 
 const API = ''
 
 const CHAPTER_LIST = [
   { id: 1, title: 'SQL Foundations',         subtitle: 'SELECT, WHERE, ORDER BY',   available: true },
-  { id: 2, title: 'Filtering & Sorting',      subtitle: 'LIKE, BETWEEN, IN, NULL',   available: false },
-  { id: 3, title: 'Aggregations',             subtitle: 'COUNT, SUM, AVG, GROUP BY', available: false },
-  { id: 4, title: 'JOINs & Relationships',    subtitle: 'INNER, LEFT, RIGHT, FULL',  available: false },
-  { id: 5, title: 'Subqueries & CTEs',        subtitle: 'WITH, nested SELECT',       available: false },
-  { id: 6, title: 'Window Functions',         subtitle: 'OVER, PARTITION, RANK',     available: false },
-  { id: 7, title: 'Query Optimization',       subtitle: 'Indexes, EXPLAIN, plans',   available: false },
-  { id: 8, title: 'Advanced Patterns',        subtitle: 'Pivots, recursion, JSON',   available: false },
+  { id: 2, title: 'Aggregations & Grouping', subtitle: 'COUNT, SUM, GROUP BY, HAVING', available: true },
+  { id: 3, title: 'JOINs & Relationships',    subtitle: 'Keys, INNER JOIN, LEFT JOIN', available: true },
+  { id: 4, title: 'Subqueries & CTEs',        subtitle: 'IN, EXISTS, WITH',          available: true },
+  { id: 5, title: 'Window Functions',         subtitle: 'OVER, PARTITION, RANK',     available: true },
+  { id: 6, title: 'Query Optimization',       subtitle: 'Indexes, EXPLAIN, plans',   available: false },
+  { id: 7, title: 'Advanced Patterns',        subtitle: 'Pivots, recursion, JSON',   available: false },
 ]
 
 // ── Helpers ────────────────────────────────────────────────────────────
@@ -119,7 +119,7 @@ export default function PracticePage() {
       })
   }, [user])
 
-  const chapter = chapters[0]
+  const chapter = chapters.find(c => c.id === `chapter_${activeChapterId}`) || chapters[0]
 
   function openLevel(levelIdx, exIdx = 0) {
     setActiveLevelIdx(levelIdx)
@@ -197,13 +197,17 @@ function ChapterOverview({ chapter, progress, onStartLevel }) {
   const doneCount = chapter.levels.reduce((s, l) =>
     s + l.exercises.filter(e => progress[e.id]).length, 0)
 
+  const [chapterTag, chapterTitle] = chapter.title.includes(': ')
+    ? chapter.title.split(/:\s+/, 2)
+    : ['', chapter.title]
+
   return (
     <div className="lab-overview">
 
       <div className="lab-overview__head">
         <div className="lab-overview__meta">
-          <span className="lab-chapter-tag">Chapter 1</span>
-          <h1 className="lab-overview__title">SQL Foundations</h1>
+          {chapterTag && <span className="lab-chapter-tag">{chapterTag}</span>}
+          <h1 className="lab-overview__title">{chapterTitle}</h1>
           <p className="lab-overview__goal">{chapter.goal}</p>
         </div>
         <div className="lab-overview__progress-wrap">
@@ -238,14 +242,18 @@ function ChapterOverview({ chapter, progress, onStartLevel }) {
         })}
       </div>
 
-      <div className="lab-overview__section-label" style={{ marginTop: 28 }}>Available Table</div>
-      <div className="lab-schema-box">
-        <span className="lab-schema-box__table">employees</span>
-        <span className="lab-schema-box__cols">
-          {chapter.schema_info.columns.join(' · ')}
-        </span>
-        <span className="lab-schema-box__note">{chapter.schema_info.note}</span>
+      <div className="lab-overview__section-label" style={{ marginTop: 28 }}>
+        {chapter.schema_info.tables.length > 1 ? 'Available Tables' : 'Available Table'}
       </div>
+      {chapter.schema_info.tables.map(t => (
+        <div className="lab-schema-box" key={t.name} style={{ marginBottom: 8 }}>
+          <span className="lab-schema-box__table">{t.name}</span>
+          <span className="lab-schema-box__cols">
+            {t.columns_detail.map(([name]) => name).join(' · ')}
+          </span>
+        </div>
+      ))}
+      <div className="lab-schema-box__note">{chapter.schema_info.note}</div>
 
       <div className="lab-overview__section-label" style={{ marginTop: 28 }}>What to Focus On</div>
       <ul className="lab-focus-list">
@@ -260,36 +268,6 @@ function ChapterOverview({ chapter, progress, onStartLevel }) {
 
 // ── Exercise view — LeetCode layout ───────────────────────────────────
 
-const PRACTICE_TABLE = {
-  name: 'employees',
-  rows: 20,
-  columns: [
-    { name: 'employee_id', type: 'INTEGER' },
-    { name: 'first_name',  type: 'TEXT' },
-    { name: 'last_name',   type: 'TEXT' },
-    { name: 'department',  type: 'TEXT' },
-    { name: 'job_title',   type: 'TEXT' },
-    { name: 'salary',      type: 'REAL' },
-    { name: 'hire_date',   type: 'TEXT' },
-    { name: 'city',        type: 'TEXT' },
-    { name: 'email',       type: 'TEXT' },
-    { name: 'manager_id',  type: 'INTEGER' },
-  ],
-}
-
-const SCHEMA_COLS = [
-  ['employee_id', 'INTEGER', 'Primary key'],
-  ['first_name',  'TEXT',    'First name'],
-  ['last_name',   'TEXT',    'Last name'],
-  ['department',  'TEXT',    'Engineering / Marketing / HR / Finance'],
-  ['job_title',   'TEXT',    'Role in the company'],
-  ['salary',      'REAL',    'Annual salary in USD'],
-  ['hire_date',   'TEXT',    'Date hired (YYYY-MM-DD)'],
-  ['city',        'TEXT',    'Work city'],
-  ['email',       'TEXT',    'Email — may be NULL'],
-  ['manager_id',  'INTEGER', 'FK → employee_id of manager, NULL for top-level'],
-]
-
 function ExerciseView({
   chapter, level, exercise, levelIdx, exIdx,
   totalEx, progress, onBack, onNav, onComplete,
@@ -303,6 +281,14 @@ function ExerciseView({
   const [parseData, setParseData] = useState(null)
   const [leftTab, setLeftTab] = useState('desc')
   const parseTimerRef = useRef(null)
+  const { theme } = useTheme()
+
+  const schemaInfo = chapter.schema_info
+  const practiceTables = schemaInfo.tables.map(t => ({
+    name: t.name,
+    rows: t.rows,
+    columns: t.columns_detail.map(([name, type]) => ({ name, type })),
+  }))
 
   // Reset on exercise change
   useEffect(() => {
@@ -421,25 +407,29 @@ function ExerciseView({
                 <h2 className="lab-lc__ex-title">{exercise.title}</h2>
 
                 {/* Schema */}
-                <div className="lab-lc__section-label">Table: <code className="lab-inline-code">employees</code></div>
-                <table className="lab-lc__schema-table">
-                  <thead>
-                    <tr>
-                      <th>Column Name</th>
-                      <th>Type</th>
-                      <th>Description</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {SCHEMA_COLS.map(([col, type, desc]) => (
-                      <tr key={col}>
-                        <td><code className="lab-inline-code">{col}</code></td>
-                        <td className="lab-lc__schema-type">{type}</td>
-                        <td className="lab-lc__schema-desc">{desc}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                {schemaInfo.tables.map(t => (
+                  <div key={t.name} style={{ marginBottom: 16 }}>
+                    <div className="lab-lc__section-label">Table: <code className="lab-inline-code">{t.name}</code></div>
+                    <table className="lab-lc__schema-table">
+                      <thead>
+                        <tr>
+                          <th>Column Name</th>
+                          <th>Type</th>
+                          <th>Description</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {t.columns_detail.map(([col, type, desc]) => (
+                          <tr key={col}>
+                            <td><code className="lab-inline-code">{col}</code></td>
+                            <td className="lab-lc__schema-type">{type}</td>
+                            <td className="lab-lc__schema-desc">{desc}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ))}
 
                 {/* Problem */}
                 <div className="lab-lc__section-label" style={{ marginTop: 20 }}>Problem</div>
@@ -486,7 +476,7 @@ function ExerciseView({
                         parseGraph={parseData.graph}
                         aggs={parseData.aggs}
                         windows={parseData.windows}
-                        uploadedTables={[PRACTICE_TABLE]}
+                        uploadedTables={practiceTables}
                         onTableSelect={setSelectedTable}
                       />
                       {selectedTable && (
@@ -542,6 +532,7 @@ function ExerciseView({
               className="lab-lc__editor"
               onCtrlEnter={runCheck}
               fontSize={editorFontSize}
+              theme={theme}
             />
           </div>
 

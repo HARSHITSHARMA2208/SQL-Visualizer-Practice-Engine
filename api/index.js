@@ -1175,7 +1175,7 @@ const CHAT_SYSTEM = 'You are an SQL teaching assistant embedded in QueryViz, an 
   'Keep replies concise and educational. Format SQL code inside triple-backtick sql blocks. ' +
   'Do not answer questions unrelated to SQL or databases.';
 
-const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash-latest:generateContent';
+const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent';
 
 app.post('/api/chat', upload.none(), async (req, res) => {
   const apiKey = process.env.GEMINI_API_KEY || '';

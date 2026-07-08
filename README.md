@@ -5,7 +5,7 @@ An interactive, full-stack SQL learning and visualization platform. Write SQL qu
 [![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=white)](https://react.dev/)
 [![Node.js](https://img.shields.io/badge/Node.js-Express-339933?logo=node.js&logoColor=white)](https://expressjs.com/)
 [![D3.js](https://img.shields.io/badge/D3.js-v7-F9A03C?logo=d3.js&logoColor=white)](https://d3js.org/)
-[![Gemini](https://img.shields.io/badge/Gemini-1.5%20Flash-4285F4?logo=google&logoColor=white)](https://ai.google.dev/)
+[![Gemini](https://img.shields.io/badge/Gemini-Flash-4285F4?logo=google&logoColor=white)](https://ai.google.dev/)
 [![Supabase](https://img.shields.io/badge/Auth-Supabase-3ECF8E?logo=supabase&logoColor=white)](https://supabase.com/)
 [![Vercel](https://img.shields.io/badge/Deployed%20on-Vercel-000000?logo=vercel&logoColor=white)](https://vercel.com/)
 
@@ -81,7 +81,7 @@ A structured, LeetCode-style SQL curriculum, auto-graded by running both your qu
 118 auto-graded exercises across the first 5 chapters. Each has a problem description, schema overview, hint system, instant row-level diff feedback, and an example expected output. Progress is saved locally and, when signed in, synced to Supabase.
 
 ### 9. AI SQL Assistant
-Floating chatbot powered by **Google Gemini 1.5 Flash**:
+Floating chatbot powered by **Google Gemini Flash** (`gemini-flash-latest`, always tracks Google's current Flash release):
 - Ask any SQL question — concepts, syntax, debugging
 - Multi-turn conversation with history
 - SQL code rendered in syntax-highlighted blocks
@@ -105,7 +105,7 @@ Toggle between light and dark themes from the top nav; the choice is remembered 
 | Backend | Node.js, Express |
 | SQL Parsing | node-sql-parser (MySQL dialect) |
 | Data Handling | `node:sqlite` (in-memory), `csv-parse`, `multer` |
-| AI Assistant | Google Gemini 1.5 Flash via REST API |
+| AI Assistant | Google Gemini Flash (`gemini-flash-latest`) via REST API |
 | Deployment | Vercel (serverless Node function + static frontend) |
 
 ---

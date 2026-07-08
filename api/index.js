@@ -148,13 +148,16 @@ function extractWindows(ast) {
 
 // ── CTE extraction ───────────────────────────────────────────────────
 
+// node-sql-parser represents a CTE's name as { type: 'default', value: '<name>' }, not a plain string
+function cteName(name) { return typeof name === 'object' && name !== null ? name.value : name; }
+
 function extractCtes(ast) {
   if (!ast?.with) return [];
   return ast.with.map(cte => {
-    const inner = cte.stmt;
+    const inner = cte.stmt?.ast || cte.stmt;
     const tables = (inner?.from || []).map(f => f.table).filter(Boolean);
     return {
-      name:   cte.name,
+      name:   cteName(cte.name),
       tables,
       query:  '',
       stages: inner ? extractStages(inner) : [],
@@ -319,7 +322,8 @@ function buildGraph(ast) {
 
   // Build CTE nodes
   ctes.forEach(cte => {
-    const cteAst = (ast.with || []).find(w => w.name === cte.name)?.stmt;
+    const cteStmt = (ast.with || []).find(w => cteName(w.name) === cte.name)?.stmt;
+    const cteAst = cteStmt?.ast || cteStmt;
     let primIdx = null;
     if (cteAst?.from) {
       const mf = cteAst.from.find(f => !f.join);
@@ -1025,7 +1029,7 @@ app.post('/api/upload', upload.array('files'), (req, res) => {
       db.exec(`CREATE TABLE "${tableName}" (${safeCols.map(c => `"${c}" TEXT`).join(', ')})`);
       const ins = db.prepare(`INSERT INTO "${tableName}" VALUES (${safeCols.map(() => '?').join(', ')})`);
       db.exec('BEGIN');
-      records.forEach(r => ins.run(origCols.map(c => r[c] ?? null)));
+      records.forEach(r => ins.run(...origCols.map(c => r[c] ?? null)));
       db.exec('COMMIT');
     }
     const tables = db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map(r => ({

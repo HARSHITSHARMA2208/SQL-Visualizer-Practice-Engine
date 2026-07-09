@@ -315,16 +315,12 @@ function AppInner() {
       const complexData = await complexRes.json()
       if (parseData.error) {
         // While the user is still typing, an incomplete/invalid statement is
-        // expected — don't flash a scary error banner for every keystroke.
-        // Explicit Parse-button clicks (silent: false) still surface it.
+        // expected — don't flash a scary error banner for every keystroke,
+        // and keep showing the last successfully-parsed pipeline/ERD rather
+        // than wiping them (e.g. "SELECT * FROM" mid-typing shouldn't erase
+        // the SELECT stage that "SELECT *" alone already showed).
+        // Explicit Parse-button clicks (silent: false) still surface the error.
         if (!silent) setError(parseData.error)
-        setStages([])
-        setAggs([])
-        setCtes([])
-        setWindows([])
-        setPerformance([])
-        setParseGraph(null)
-        setComplexity(null)
         return
       }
       setStages(parseData.stages || [])

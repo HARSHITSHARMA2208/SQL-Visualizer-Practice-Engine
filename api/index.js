@@ -1082,27 +1082,29 @@ app.post('/api/execute', upload.none(), (req, res) => {
   const dp = dbPath(sessionId);
   if (!fs.existsSync(dp)) return res.json({ plan: [], sample: { columns:[], rows:[], is_simulated:true } });
 
+  let db;
   try {
-    const db = new Database(dp, { readOnly: true });
+    db = new Database(dp, { readOnly: true });
     let plan = [], sample = { columns:[], rows:[] };
 
     if (explainMode === 'query_plan') {
+      // EXPLAIN QUERY PLAN can fail even for a valid query in rare edge cases —
+      // don't let that hide the real error, which the actual data query below will raise.
       try { plan = db.prepare(`EXPLAIN QUERY PLAN ${sql}`).all().map(r => ({ detail: r.detail || JSON.stringify(r) })); } catch {}
-      try {
-        const limited = /\blimit\b/i.test(sql) ? sql : `${sql} LIMIT 50`;
-        const rows = db.prepare(limited).all();
-        const cols = rows.length ? Object.keys(rows[0]) : [];
-        sample = { columns: cols, rows: rows.map(r => cols.map(c => r[c])) };
-      } catch {}
+      const limited = /\blimit\b/i.test(sql) ? sql : `${sql} LIMIT 50`;
+      const rows = db.prepare(limited).all();
+      const cols = rows.length ? Object.keys(rows[0]) : [];
+      sample = { columns: cols, rows: rows.map(r => cols.map(c => r[c])) };
     } else {
       const rows = db.prepare(sql).all().slice(0, 1000);
       const cols = rows.length ? Object.keys(rows[0]) : [];
       sample = { columns: cols, rows: rows.map(r => cols.map(c => r[c])) };
     }
-    db.close();
     res.json({ plan, sample });
   } catch (e) {
     res.status(500).json({ detail: e.message });
+  } finally {
+    if (db) try { db.close(); } catch {}
   }
 });
 

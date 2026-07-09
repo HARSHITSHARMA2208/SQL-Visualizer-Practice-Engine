@@ -655,17 +655,6 @@ function AppInner() {
           </div>
         )}
 
-        {executeResult?.plan?.length > 0 && (
-          <div className="right-section">
-            <div className="right-section__label">Query Plan</div>
-            <ol className="plan-list">
-              {executeResult.plan.map((p, i) => (
-                <li key={i} className="plan-item">{p.detail}</li>
-              ))}
-            </ol>
-          </div>
-        )}
-
         {executeResult?.sample?.columns?.length > 0 && (
           <div className="right-section">
             <div className="right-section__label">
@@ -685,6 +674,17 @@ function AppInner() {
                 Simulated values — SQL is not executed against the database.
               </div>
             )}
+          </div>
+        )}
+
+        {executeResult?.plan?.length > 0 && (
+          <div className="right-section">
+            <div className="right-section__label">Query Plan</div>
+            <ol className="plan-list">
+              {executeResult.plan.map((p, i) => (
+                <li key={i} className="plan-item">{p.detail}</li>
+              ))}
+            </ol>
           </div>
         )}
 

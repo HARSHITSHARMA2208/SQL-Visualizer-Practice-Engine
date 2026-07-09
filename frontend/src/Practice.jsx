@@ -83,7 +83,7 @@ function ChapterSidebar({ activeChapterId, onSelect }) {
 
 // ── Main component ─────────────────────────────────────────────────────
 
-export default function PracticePage() {
+export default function PracticePage({ onExerciseChange }) {
   const { user } = useAuth()
   const [chapters, setChapters] = useState([])
   const [loading, setLoading] = useState(true)
@@ -120,6 +120,30 @@ export default function PracticePage() {
   }, [user])
 
   const chapter = chapters.find(c => c.id === `chapter_${activeChapterId}`) || chapters[0]
+
+  // Keep the chatbot informed about whichever exercise is currently open, so
+  // "how do I solve this?" style questions have something to work with.
+  useEffect(() => {
+    if (!onExerciseChange) return
+    if (view !== 'exercise' || !chapter) { onExerciseChange(null); return }
+    const level = chapter.levels[activeLevelIdx]
+    const exercise = level?.exercises[activeExIdx]
+    if (!exercise) { onExerciseChange(null); return }
+    onExerciseChange({
+      chapterTitle: chapter.title,
+      levelTitle: level.title,
+      exerciseTitle: exercise.title,
+      description: exercise.description,
+      hint: exercise.hint,
+      tables: (chapter.schema_info?.tables || []).map(t => ({
+        name: t.name,
+        columns: (t.columns_detail || []).map(([col, type]) => `${col} ${type}`),
+      })),
+    })
+  }, [view, chapter, activeLevelIdx, activeExIdx, onExerciseChange])
+
+  // Clear chatbot context when leaving the SQL Lab entirely
+  useEffect(() => () => onExerciseChange?.(null), [onExerciseChange])
 
   function openLevel(levelIdx, exIdx = 0) {
     setActiveLevelIdx(levelIdx)

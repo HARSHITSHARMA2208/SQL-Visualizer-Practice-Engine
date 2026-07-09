@@ -3327,6 +3327,18 @@ td.lab-null { color: var(--label); font-style: italic; }
   padding: 2px 6px;
 }
 
+.chatbot-context-chip {
+  font-size: 11px;
+  color: var(--muted);
+  background: #171c24;
+  border-bottom: 1px solid #1e2530;
+  padding: 6px 14px;
+  flex-shrink: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .chatbot-messages {
   flex: 1;
   overflow-y: auto;
@@ -4629,6 +4641,11 @@ td.lab-null { color: var(--label); font-style: italic; }
 [data-theme="light"] .chatbot-model {
   background: #cfd5e5;
   border: 1px solid #c1cada;
+}
+
+[data-theme="light"] .chatbot-context-chip {
+  background: #e0e4ea;
+  border-bottom: 1px solid #cfd6e1;
 }
 
 [data-theme="light"] .chat-avatar {

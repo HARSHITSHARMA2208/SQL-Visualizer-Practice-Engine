@@ -230,6 +230,7 @@ function AppInner() {
   const { theme, toggleTheme } = useTheme()
   const [showAuth, setShowAuth] = useState(false)
   const [appMode, setAppMode] = useState('visualizer')   // 'visualizer' | 'practice'
+  const [exerciseContext, setExerciseContext] = useState(null)  // active SQL Lab exercise, for chatbot context
   const [leftWidth, setLeftWidth] = useState(340)
   const [rightWidth, setRightWidth] = useState(260)
   const [editorFontSize, setEditorFontSize] = useState(12)
@@ -495,7 +496,7 @@ function AppInner() {
 
       {showAuth && <AuthModal onClose={() => setShowAuth(false)} />}
 
-      {appMode === 'practice' && <PracticePage />}
+      {appMode === 'practice' && <PracticePage onExerciseChange={setExerciseContext} />}
 
       {appMode === 'visualizer' && (
       <div className="app-root">
@@ -691,7 +692,7 @@ function AppInner() {
       </div>
       )}
 
-      <ChatBot />
+      <ChatBot exerciseContext={appMode === 'practice' ? exerciseContext : null} />
     </div>
   )
 }

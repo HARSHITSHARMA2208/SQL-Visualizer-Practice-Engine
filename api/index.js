@@ -1181,6 +1181,28 @@ const CHAT_SYSTEM = 'You are an SQL teaching assistant embedded in QueryViz, an 
 
 const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent';
 
+function buildExerciseContextPrompt(raw) {
+  if (!raw) return '';
+  let ctx;
+  try { ctx = JSON.parse(raw); } catch { return ''; }
+  if (!ctx || !ctx.exerciseTitle) return '';
+
+  const tables = (ctx.tables || []).map(t => `${t.name}(${(t.columns || []).join(', ')})`).join('; ');
+  return '\n\nThe student currently has this SQL Practice Lab exercise open. Use it as context when their ' +
+    'question seems related (e.g. "how do I solve this?", "what\'s wrong with my query?", or bare doubts with ' +
+    'no query pasted in) — but don\'t assume every message is about it. ' +
+    `\nChapter: ${ctx.chapterTitle || ''}` +
+    `\nLevel: ${ctx.levelTitle || ''}` +
+    `\nExercise: ${ctx.exerciseTitle}` +
+    `\nDescription: ${ctx.description || ''}` +
+    (ctx.hint ? `\nHint already shown to them in the UI: ${ctx.hint}` : '') +
+    (tables ? `\nAvailable tables: ${tables}` : '') +
+    '\nGuide them toward the answer — explain the relevant concept, point out what\'s missing or wrong, and give ' +
+    'a small illustrative example if useful — rather than immediately handing over a complete copy-paste solution ' +
+    'to their exact exercise, unless they explicitly insist. You are not given the official reference answer, so ' +
+    'never claim to know "the" exact expected query — reason it out from the schema and description like a tutor would.';
+}
+
 app.post('/api/chat', upload.none(), async (req, res) => {
   const apiKey = process.env.GEMINI_API_KEY || '';
   if (!apiKey) return res.json({ reply: '⚠️ GEMINI_API_KEY is not set in Vercel environment variables.', error: true });
@@ -1188,6 +1210,8 @@ app.post('/api/chat', upload.none(), async (req, res) => {
   const message = req.body.message || '';
   let history = [];
   try { history = JSON.parse(req.body.history || '[]'); } catch {}
+
+  const systemText = CHAT_SYSTEM + buildExerciseContextPrompt(req.body.exercise_context);
 
   const contents = [
     ...history.filter(h => h.role && h.text).map(h => ({ role: h.role, parts: [{ text: h.text }] })),
@@ -1199,7 +1223,7 @@ app.post('/api/chat', upload.none(), async (req, res) => {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        systemInstruction: { parts: [{ text: CHAT_SYSTEM }] },
+        systemInstruction: { parts: [{ text: systemText }] },
         contents,
         generationConfig: { maxOutputTokens: 800, temperature: 0.7 },
       }),

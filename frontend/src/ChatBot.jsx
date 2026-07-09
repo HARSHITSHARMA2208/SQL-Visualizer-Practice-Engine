@@ -16,7 +16,7 @@ function renderMessage(text) {
   })
 }
 
-export default function ChatBot() {
+export default function ChatBot({ exerciseContext } = {}) {
   const [open, setOpen] = useState(false)
   const [messages, setMessages] = useState([
     { role: 'bot', text: 'Hi! Ask me anything about SQL — concepts, syntax, query help, or best practices.' }
@@ -47,6 +47,7 @@ export default function ChatBot() {
       const fd = new FormData()
       fd.append('message', text)
       fd.append('history', JSON.stringify(history.slice(0, -1)))
+      if (exerciseContext) fd.append('exercise_context', JSON.stringify(exerciseContext))
       const res = await fetch('/api/chat', { method: 'POST', body: fd })
       const data = await res.json()
       setMessages(prev => [...prev, { role: 'bot', text: data.reply || 'Sorry, I could not get a response.' }])
@@ -79,8 +80,14 @@ export default function ChatBot() {
               </svg>
               SQL Assistant
             </span>
-            <span className="chatbot-model">Gemini 1.5 Flash</span>
+            <span className="chatbot-model">Gemini Flash</span>
           </div>
+
+          {exerciseContext && (
+            <div className="chatbot-context-chip" title={exerciseContext.description}>
+              Helping with: {exerciseContext.exerciseTitle}
+            </div>
+          )}
 
           <div className="chatbot-messages">
             {messages.map((m, i) => (
@@ -104,7 +111,7 @@ export default function ChatBot() {
             <textarea
               ref={inputRef}
               className="chatbot-input"
-              placeholder="Ask an SQL question…"
+              placeholder={exerciseContext ? 'Ask about this exercise, or any SQL question…' : 'Ask an SQL question…'}
               value={input}
               onChange={e => setInput(e.target.value)}
               onKeyDown={onKey}

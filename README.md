@@ -86,6 +86,7 @@ Floating chatbot powered by **Google Gemini Flash** (`gemini-flash-latest`, alwa
 - Multi-turn conversation with history
 - SQL code rendered in syntax-highlighted blocks
 - Available on both Visualizer and SQL Lab pages
+- **Exercise-aware in the SQL Lab**: while an exercise is open, the assistant knows its description, hint, and schema, so questions like "how do I solve this?" or a bare doubt work without pasting the exercise back in. It's prompted to guide you toward the answer rather than hand over a finished query, and it's never given the official reference solution.
 
 ### 10. Sign-In & Progress Sync
 Optional email sign-in via **Supabase Auth**. Signed-in users get their Practice Lab progress (completed exercises per chapter) persisted to a `user_progress` table and restored across devices/sessions; without sign-in, the Lab still works fully using local state.
